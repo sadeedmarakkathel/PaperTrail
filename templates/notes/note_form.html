@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}{% if note %}Edit "{{ note.title|truncatechars:30 }}"{% else %}New Note{% endif %}{% endblock %}
+{% block meta_description %}{% if note %}Edit your note in PaperTrail.{% else %}Create a new note or list in PaperTrail.{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" aria-label="Navigation">
+    <p class="sidebar__section-title">Workspace</p>
+    <a href="{% url 'notes:home' %}" class="sidebar__item">
+      <span class="sidebar__item-icon">🏠</span> All Notes
+    </a>
+    <div class="sidebar__divider"></div>
+    <p class="sidebar__section-title">Tips</p>
+    <div style="padding:0.75rem; font-size:0.8rem; color:var(--text-muted); line-height:1.6;">
+      💡 Pick <strong style="color:var(--text-secondary);">Note</strong> for free-form text,
+      or <strong style="color:var(--text-secondary);">List</strong> to create a checklist.
+    </div>
+    <div style="padding:0.25rem 0.75rem; font-size:0.8rem; color:var(--text-muted); line-height:1.6;">
+      🎨 Choose a colour to quickly identify your notes on the dashboard.
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" id="main-content">
+
+    <a href="{% if note %}{% url 'notes:detail' note.pk %}{% else %}{% url 'notes:home' %}{% endif %}"
+       class="note-detail__back animate-fadeUp">
+      ← {% if note %}Back to note{% else %}Back to dashboard{% endif %}
+    </a>
+
+    <div class="form-card animate-fadeUp">
+      <h1 class="form-card__title">
+        {% if note %}✏️ Edit note{% else %}✏️ Create new note{% endif %}
+      </h1>
+      <p class="form-card__subtitle">
+        {% if note %}Make changes below and save.{% else %}Capture a thought, idea, or task list.{% endif %}
+      </p>
+
+      <form method="post" id="note-form" action="">
+        {% csrf_token %}
+
+        <!-- Note type toggle -->
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <div class="type-toggle" role="group" aria-label="Note type">
+            <div class="type-toggle__option {% if not note or note.note_type == 'note' %}active{% endif %}"
+                 data-type="note" id="type-note" role="button" tabindex="0">
+              📄 Note
+            </div>
+            <div class="type-toggle__option {% if note and note.note_type == 'list' %}active{% endif %}"
+                 data-type="list" id="type-list" role="button" tabindex="0">
+              ✅ List
+            </div>
+          </div>
+          <input type="hidden" name="note_type"
+                 id="note-type-input"
+                 value="{{ note.note_type|default:'note' }}" />
+        </div>
+
+        <!-- Title -->
+        <div class="form-group">
+          <label for="note-title" class="form-label">Title</label>
+          <input
+            type="text"
+            id="note-title"
+            name="title"
+            class="form-control"
+            placeholder="Give your note a title…"
+            value="{{ note.title|default:'' }}"
+            required
+            maxlength="255"
+            autocomplete="off"
+          />
+        </div>
+
+        <!-- Text body section -->
+        <div class="form-group" id="text-body-section"
+             style="display:{% if note and note.note_type == 'list' %}none{% else %}flex{% endif %}; flex-direction:column; gap:8px;">
+          <label for="note-body" class="form-label">Content</label>
+          <textarea
+            id="note-body"
+            name="body"
+            class="form-control"
+            placeholder="Write anything… ideas, thoughts, meeting notes…"
+            rows="10"
+          >{{ note.body|default:'' }}</textarea>
+        </div>
+
+        <!-- List builder section -->
+        <div class="form-group" id="list-body-section"
+             style="display:{% if note and note.note_type == 'list' %}flex{% else %}none{% endif %}; flex-direction:column; gap:8px;">
+          <label class="form-label">Checklist items</label>
+          <div class="checklist-builder" id="checklist-container">
+            {% if note and note.note_type == 'list' %}
+              {% for item in note.list_items.all %}
+                <div class="checklist-builder__item">
+                  <input
+                    type="text"
+                    name="list_items"
+                    value="{{ item.text }}"
+                    placeholder="List item…"
+                    class="checklist-builder__input"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="checklist-builder__remove" title="Remove">✕</button>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="checklist-builder__item">
+                <input type="text" name="list_items" placeholder="List item 1…"
+                       class="checklist-builder__input" autocomplete="off" />
+                <button type="button" class="checklist-builder__remove" title="Remove">✕</button>
+              </div>
+            {% endif %}
+          </div>
+          <button type="button" class="add-list-item-btn" id="add-list-item">
+            + Add another item
+          </button>
+          <p class="form-hint">Items can be checked off individually on the detail view.</p>
+        </div>
+
+        <!-- Colour picker -->
+        <div class="form-group">
+          <label class="form-label">Colour accent</label>
+          <div class="color-picker" role="group" aria-label="Note colour">
+            {% for color, hex in colours %}
+              <div class="color-option {% if note.color == color %}selected{% elif not note and forloop.first %}selected{% endif %}"
+                   style="background:{{ hex }};"
+                   data-color="{{ color }}"
+                   role="radio"
+                   aria-label="{{ color }}"
+                   title="{{ color|capfirst }}"
+                   tabindex="0"></div>
+            {% empty %}
+              <!-- Default colours if not passed from view -->
+              <div class="color-option selected" style="background:#7c6ff7;" data-color="purple" title="Purple"></div>
+              <div class="color-option" style="background:#4ade80;" data-color="green"  title="Green"></div>
+              <div class="color-option" style="background:#f5c842;" data-color="yellow" title="Yellow"></div>
+              <div class="color-option" style="background:#60a5fa;" data-color="blue"   title="Blue"></div>
+              <div class="color-option" style="background:#f472b6;" data-color="pink"   title="Pink"></div>
+              <div class="color-option" style="background:#fb923c;" data-color="orange" title="Orange"></div>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="color" id="color-input" value="{{ note.color|default:'purple' }}" />
+        </div>
+
+        <!-- Tags -->
+        <div class="form-group">
+          <label for="note-tags" class="form-label">Tags <span style="font-weight:400;text-transform:none;color:var(--text-muted);">(optional, comma-separated)</span></label>
+          <input
+            type="text"
+            id="note-tags"
+            name="tags"
+            class="form-control"
+            placeholder="e.g. work, personal, ideas"
+            value="{% if note %}{% for tag in note.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}"
+          />
+          <p class="form-hint">Tags help you organise and filter notes.</p>
+        </div>
+
+        <!-- Pin toggle -->
+        <div class="form-group" style="flex-direction:row; align-items:center; gap:12px;">
+          <input
+            type="checkbox"
+            id="note-pinned"
+            name="is_pinned"
+            style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;"
+            {% if note.is_pinned %}checked{% endif %}
+          />
+          <label for="note-pinned" style="font-size:.9rem;color:var(--text-secondary);cursor:pointer;">
+            📌 Pin this note to the top
+          </label>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+          <a href="{% if note %}{% url 'notes:detail' note.pk %}{% else %}{% url 'notes:home' %}{% endif %}"
+             class="btn btn-ghost" id="cancel-form-btn">
+            Cancel
+          </a>
+          <button type="submit" class="btn btn-primary" id="save-note-btn">
+            {% if note %}💾 Save changes{% else %}✏️ Create note{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Sync type-toggle hidden input */
+  document.querySelectorAll('.type-toggle__option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.getElementById('note-type-input').value = opt.dataset.type;
+    });
+    opt.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.click(); }
+    });
+  });
+
+  /* Colour option keyboard */
+  document.querySelectorAll('.color-option').forEach(opt => {
+    opt.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); opt.click(); }
+    });
+  });
+</script>
+{% endblock %}

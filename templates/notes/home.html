@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block meta_description %}Your notes and lists, all in one beautifully organised place.{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+
+  <!-- ======= SIDEBAR ======= -->
+  <aside class="sidebar" aria-label="Sidebar navigation">
+    <p class="sidebar__section-title">Workspace</p>
+
+    <a href="{% url 'notes:home' %}" class="sidebar__item active">
+      <span class="sidebar__item-icon">🏠</span>
+      All Notes
+      <span class="sidebar__item-badge">{{ notes_count|default:"0" }}</span>
+    </a>
+
+    <a href="{% url 'notes:home' %}?filter=pinned" class="sidebar__item">
+      <span class="sidebar__item-icon">📌</span>
+      Pinned
+      <span class="sidebar__item-badge">{{ pinned_count|default:"0" }}</span>
+    </a>
+
+    <a href="{% url 'notes:home' %}?filter=list" class="sidebar__item">
+      <span class="sidebar__item-icon">✅</span>
+      Lists
+      <span class="sidebar__item-badge">{{ lists_count|default:"0" }}</span>
+    </a>
+
+    <a href="{% url 'notes:home' %}?filter=note" class="sidebar__item">
+      <span class="sidebar__item-icon">📄</span>
+      Notes
+      <span class="sidebar__item-badge">{{ note_count|default:"0" }}</span>
+    </a>
+
+    <div class="sidebar__divider"></div>
+
+    <p class="sidebar__section-title">Quick actions</p>
+
+    <a href="{% url 'notes:create' %}" class="sidebar__item">
+      <span class="sidebar__item-icon">✏️</span>
+      New Note
+    </a>
+
+    <a href="{% url 'notes:create' %}?type=list" class="sidebar__item">
+      <span class="sidebar__item-icon">📋</span>
+      New List
+    </a>
+
+    <div class="sidebar__divider"></div>
+
+    <p class="sidebar__section-title">Account</p>
+
+    <a href="{% url 'accounts:logout' %}" class="sidebar__item">
+      <span class="sidebar__item-icon">🚪</span>
+      Sign out
+    </a>
+  </aside>
+
+  <!-- ======= MAIN CONTENT ======= -->
+  <main class="main-content" id="main-content">
+
+    <!-- Page header -->
+    <header class="page-header animate-fadeUp">
+      <div>
+        <h1 class="page-header__title">
+          {% if request.GET.q %}
+            Results for "{{ request.GET.q }}"
+          {% else %}
+            Good {% now "G" as hour %}{% if hour < 12 %}morning{% elif hour < 17 %}afternoon{% else %}evening{% endif %},
+            {{ user.first_name|default:user.username }} 👋
+          {% endif %}
+        </h1>
+        <p class="page-header__subtitle">
+          {% if request.GET.q %}
+            {{ notes|length }} result{{ notes|length|pluralize }} found
+          {% else %}
+            Here's everything you've captured.
+          {% endif %}
+        </p>
+      </div>
+
+      <a href="{% url 'notes:create' %}" class="btn btn-primary" id="create-note-btn">
+        ✏️ New note
+      </a>
+    </header>
+
+    <!-- Stats row -->
+    {% if not request.GET.q %}
+    <div class="stats-row animate-fadeUp">
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--purple">📝</div>
+        <div>
+          <div class="stat-card__value">{{ notes_count|default:"0" }}</div>
+          <div class="stat-card__label">Total notes</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--green">✅</div>
+        <div>
+          <div class="stat-card__value">{{ lists_count|default:"0" }}</div>
+          <div class="stat-card__label">Lists</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--yellow">📌</div>
+        <div>
+          <div class="stat-card__value">{{ pinned_count|default:"0" }}</div>
+          <div class="stat-card__label">Pinned</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--blue">📅</div>
+        <div>
+          <div class="stat-card__value">{{ today_count|default:"0" }}</div>
+          <div class="stat-card__label">Added today</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <button class="filter-tab {% if not request.GET.filter or request.GET.filter == 'all' %}active{% endif %}"
+              data-filter="all" id="filter-all">
+        All
+      </button>
+      <button class="filter-tab {% if request.GET.filter == 'note' %}active{% endif %}"
+              data-filter="note" id="filter-notes">
+        📄 Notes
+      </button>
+      <button class="filter-tab {% if request.GET.filter == 'list' %}active{% endif %}"
+              data-filter="list" id="filter-lists">
+        ✅ Lists
+      </button>
+      <button class="filter-tab {% if request.GET.filter == 'pinned' %}active{% endif %}"
+              data-filter="pinned" id="filter-pinned">
+        📌 Pinned
+      </button>
+
+      <div class="filter-bar__spacer"></div>
+
+      <!-- View toggle -->
+      <div class="view-toggle" role="group" aria-label="View style">
+        <button class="view-btn active" data-view="grid" id="view-grid" title="Grid view">⊞</button>
+        <button class="view-btn" data-view="list" id="view-list" title="List view">☰</button>
+      </div>
+    </div>
+
+    <!-- Notes grid -->
+    {% if notes %}
+      <div class="notes-grid" id="notes-grid" role="list">
+        {% for note in notes %}
+          <article class="note-card note-card--{{ note.color|default:'purple' }}"
+                   data-type="{{ note.note_type|default:'note' }}"
+                   data-pinned="{{ note.is_pinned|yesno:'true,false' }}"
+                   role="listitem"
+                   onclick="window.location='{% url 'notes:detail' note.pk %}'">
+
+            <!-- Card header -->
+            <div class="note-card__header">
+              <h2 class="note-card__title">{{ note.title }}</h2>
+              <span class="note-card__type-badge
+                {% if note.is_pinned %}badge--pinned
+                {% elif note.note_type == 'list' %}badge--list
+                {% else %}badge--note{% endif %}">
+                {% if note.is_pinned %}📌 Pinned
+                {% elif note.note_type == 'list' %}✅ List
+                {% else %}📄 Note{% endif %}
+              </span>
+            </div>
+
+            <!-- Card body -->
+            {% if note.note_type == 'list' %}
+              <div class="note-card__list-preview">
+                {% for item in note.list_items.all|slice:":4" %}
+                  <div class="note-card__list-item {% if item.is_done %}done{% endif %}">
+                    <div class="check-icon"></div>
+                    <span>{{ item.text|truncatechars:40 }}</span>
+                  </div>
+                {% empty %}
+                  <p class="text-muted" style="font-size:.82rem;">Empty list</p>
+                {% endfor %}
+                {% if note.list_items.count > 4 %}
+                  <div class="note-card__list-item">
+                    <div class="check-icon"></div>
+                    <span class="text-muted">+{{ note.list_items.count|add:"-4" }} more items…</span>
+                  </div>
+                {% endif %}
+              </div>
+            {% else %}
+              <p class="note-card__body">{{ note.body|default:"No content yet."|truncatechars:160 }}</p>
+            {% endif %}
+
+            <!-- Tags -->
+            {% if note.tags.all %}
+              <div class="tags">
+                {% for tag in note.tags.all|slice:":3" %}
+                  <span class="tag">#{{ tag.name }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <!-- Footer -->
+            <footer class="note-card__footer">
+              <span class="note-card__date">{{ note.updated_at|timesince }} ago</span>
+              <div class="note-card__actions">
+                <button class="note-card__action-btn pin"
+                        title="{{ note.is_pinned|yesno:'Unpin,Pin' }} note"
+                        aria-label="{{ note.is_pinned|yesno:'Unpin,Pin' }} note">📌</button>
+                <a href="{% url 'notes:edit' note.pk %}"
+                   class="note-card__action-btn edit"
+                   title="Edit note"
+                   aria-label="Edit note"
+                   onclick="event.stopPropagation()">✏️</a>
+                <button class="note-card__action-btn del"
+                        title="Delete note"
+                        aria-label="Delete note"
+                        data-delete-id="{{ note.pk }}"
+                        data-delete-url="{% url 'notes:delete' note.pk %}">🗑️</button>
+              </div>
+            </footer>
+          </article>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <!-- Empty state -->
+      <div class="empty-state animate-fadeUp">
+        <div class="empty-state__icon">
+          {% if request.GET.q %}🔍{% else %}📝{% endif %}
+        </div>
+        <h2 class="empty-state__title">
+          {% if request.GET.q %}No results found{% else %}No notes yet{% endif %}
+        </h2>
+        <p class="empty-state__text">
+          {% if request.GET.q %}
+            Try different search terms or clear the search.
+          {% else %}
+            Create your first note or list and start capturing your thoughts.
+          {% endif %}
+        </p>
+        {% if not request.GET.q %}
+          <a href="{% url 'notes:create' %}" class="btn btn-primary mt-2" id="empty-create-btn">
+            ✏️ Create your first note
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  </main>
+</div>
+{% endblock %}

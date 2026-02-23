@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}{{ note.title|truncatechars:40 }}{% endblock %}
+{% block meta_description %}{{ note.body|truncatechars:160 }}{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" aria-label="Navigation">
+    <p class="sidebar__section-title">Workspace</p>
+    <a href="{% url 'notes:home' %}" class="sidebar__item">
+      <span class="sidebar__item-icon">🏠</span> All Notes
+    </a>
+    <a href="{% url 'notes:home' %}?filter=pinned" class="sidebar__item">
+      <span class="sidebar__item-icon">📌</span> Pinned
+    </a>
+    <div class="sidebar__divider"></div>
+    <p class="sidebar__section-title">Quick actions</p>
+    <a href="{% url 'notes:create' %}" class="sidebar__item">
+      <span class="sidebar__item-icon">✏️</span> New Note
+    </a>
+    <a href="{% url 'notes:edit' note.pk %}" class="sidebar__item">
+      <span class="sidebar__item-icon">🖊️</span> Edit this note
+    </a>
+    <div class="sidebar__divider"></div>
+    <button class="sidebar__item"
+            style="width:100%;text-align:left;cursor:pointer;border:none;background:none;color:var(--red);"
+            data-delete-id="{{ note.pk }}"
+            data-delete-url="{% url 'notes:delete' note.pk %}">
+      <span class="sidebar__item-icon">🗑️</span> Delete this note
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" id="main-content">
+    <div class="note-detail">
+
+      <!-- Back link -->
+      <a href="{% url 'notes:home' %}" class="note-detail__back">
+        ← Back to dashboard
+      </a>
+
+      <!-- Header card -->
+      <div class="note-detail__header animate-fadeUp">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+          <h1 class="note-detail__title">{{ note.title }}</h1>
+
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+            <span class="note-card__type-badge
+              {% if note.is_pinned %}badge--pinned
+              {% elif note.note_type == 'list' %}badge--list
+              {% else %}badge--note{% endif %}"
+              style="padding:5px 12px;font-size:.8rem;">
+              {% if note.is_pinned %}📌 Pinned
+              {% elif note.note_type == 'list' %}✅ List
+              {% else %}📄 Note{% endif %}
+            </span>
+
+            <a href="{% url 'notes:edit' note.pk %}" class="btn btn-ghost btn-sm" id="edit-note-btn">
+              ✏️ Edit
+            </a>
+            <button class="btn btn-danger btn-sm"
+                    id="open-delete-btn"
+                    data-delete-id="{{ note.pk }}"
+                    data-delete-url="{% url 'notes:delete' note.pk %}">
+              🗑️ Delete
+            </button>
+          </div>
+        </div>
+
+        <!-- Meta -->
+        <div class="note-detail__meta" style="margin-top:1rem;">
+          <span class="note-detail__meta-item">
+            📅 Created {{ note.created_at|date:"M d, Y" }}
+          </span>
+          <span class="note-detail__meta-item">
+            🔄 Updated {{ note.updated_at|timesince }} ago
+          </span>
+          {% if note.tags.all %}
+            <div class="tags" style="margin-left:auto;">
+              {% for tag in note.tags.all %}
+                <span class="tag">#{{ tag.name }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="animate-fadeUp" style="animation-delay:.08s;">
+        {% if note.note_type == 'list' %}
+          <!-- Checklist view -->
+          <div class="note-detail__body" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:2rem;">
+            <h2 style="font-size:1rem; font-weight:600; color:var(--text-secondary); margin-bottom:1rem; letter-spacing:.05em; text-transform:uppercase;">
+              ✅ Checklist ({{ note.list_items.count }} items)
+            </h2>
+            <div class="checklist" id="checklist-{{ note.pk }}">
+              {% for item in note.list_items.all %}
+                <div class="checklist__item {% if item.is_done %}done{% endif %}"
+                     data-item-id="{{ item.pk }}">
+                  <div class="checklist__checkbox" aria-label="Toggle item">
+                    {% if item.is_done %}✓{% endif %}
+                  </div>
+                  <span class="checklist__label">{{ item.text }}</span>
+                </div>
+              {% empty %}
+                <div class="empty-state" style="padding:3rem 1rem;">
+                  <div class="empty-state__icon">📋</div>
+                  <p class="empty-state__title">Empty list</p>
+                  <p class="empty-state__text">Edit this note to add list items.</p>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+        {% else %}
+          <!-- Text note body -->
+          <div class="note-detail__body">
+            {% if note.body %}
+              {{ note.body }}
+            {% else %}
+              <span style="color:var(--text-muted); font-style:italic;">No content yet. Click <strong>Edit</strong> to add some.</span>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Bottom actions -->
+      <div style="display:flex; justify-content:space-between; margin-top:1.5rem;"
+           class="animate-fadeUp" style="animation-delay:.12s">
+        <a href="{% url 'notes:home' %}" class="btn btn-ghost">← Back</a>
+        <a href="{% url 'notes:edit' note.pk %}" class="btn btn-primary" id="bottom-edit-btn">✏️ Edit note</a>
+      </div>
+
+    </div>
+  </main>
+</div>
+{% endblock %}

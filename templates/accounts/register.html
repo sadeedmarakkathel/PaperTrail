@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Create account{% endblock %}
+{% block meta_description %}Join PaperTrail — create an account to start saving your notes and lists.{% endblock %}
+
+{% block navbar %}{% endblock %}
+{% block fab %}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card animate-fadeUp">
+
+    <!-- Logo -->
+    <div class="auth-card__logo">
+      <div class="auth-card__logo-icon">📝</div>
+      <span class="auth-card__logo-name">PaperTrail</span>
+    </div>
+
+    <!-- Heading -->
+    <h1 class="auth-card__title">Create your account</h1>
+    <p class="auth-card__subtitle">Start capturing your best ideas today.</p>
+
+    <!-- Form -->
+    <form method="post" id="register-form" action="">
+      {% csrf_token %}
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="id_first_name" class="form-label">First name</label>
+          <input
+            type="text"
+            id="id_first_name"
+            name="first_name"
+            class="form-control"
+            placeholder="Jane"
+            autocomplete="given-name"
+            value="{{ form.first_name.value|default:'' }}"
+          />
+        </div>
+        <div class="form-group">
+          <label for="id_last_name" class="form-label">Last name</label>
+          <input
+            type="text"
+            id="id_last_name"
+            name="last_name"
+            class="form-control"
+            placeholder="Doe"
+            autocomplete="family-name"
+            value="{{ form.last_name.value|default:'' }}"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="id_username" class="form-label">Username</label>
+        <input
+          type="text"
+          id="id_username"
+          name="username"
+          class="form-control"
+          placeholder="Choose a unique username"
+          autocomplete="username"
+          required
+          autofocus
+          value="{{ form.username.value|default:'' }}"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="id_email" class="form-label">Email <span style="font-weight:400; text-transform:none; color:var(--text-muted);">(optional)</span></label>
+        <input
+          type="email"
+          id="id_email"
+          name="email"
+          class="form-control"
+          placeholder="you@example.com"
+          autocomplete="email"
+          value="{{ form.email.value|default:'' }}"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="id_password1" class="form-label">Password</label>
+        <input
+          type="password"
+          id="id_password1"
+          name="password1"
+          class="form-control"
+          placeholder="Choose a strong password"
+          autocomplete="new-password"
+          required
+        />
+        <p class="form-hint">At least 8 characters. Cannot be entirely numeric.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="id_password2" class="form-label">Confirm password</label>
+        <input
+          type="password"
+          id="id_password2"
+          name="password2"
+          class="form-control"
+          placeholder="Repeat your password"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+
+      <!-- Form errors -->
+      {% if form.errors %}
+        <div class="messages" role="alert">
+          {% for field in form %}
+            {% for error in field.errors %}
+              <div class="alert alert--error">❌ {{ field.label }}: {{ error }}</div>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <div class="alert alert--error">❌ {{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary full-width mt-2" id="register-submit-btn"
+              style="justify-content:center;padding:12px;">
+        Create account →
+      </button>
+    </form>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <p class="auth-footer">
+      Already have an account?
+      <a href="{% url 'accounts:login' %}">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

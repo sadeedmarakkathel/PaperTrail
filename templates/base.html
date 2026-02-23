@@ -1,0 +1,127 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="{% block meta_description %}PaperTrail — Your beautiful, distraction-free notes and lists app.{% endblock %}" />
+  <title>{% block title %}PaperTrail{% endblock %} — PaperTrail</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- ======= NAVBAR ======= -->
+  {% block navbar %}
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <!-- Brand -->
+    <a href="{% url 'notes:home' %}" class="navbar__brand" aria-label="PaperTrail home">
+      <div class="navbar__logo-icon" aria-hidden="true">📝</div>
+      <span class="navbar__brand-name">PaperTrail</span>
+    </a>
+
+    <!-- Search -->
+    <div class="navbar__search nav-search">
+      <span class="navbar__search-icon" aria-hidden="true">🔍</span>
+      <input
+        type="search"
+        id="navbar-search"
+        name="q"
+        placeholder='Search notes… (press "/")'
+        aria-label="Search notes"
+        value="{% if request.GET.q %}{{ request.GET.q }}{% endif %}"
+      />
+    </div>
+
+    <!-- Nav links -->
+    <div class="navbar__nav" role="menubar">
+      {% if True %}
+        <a href="{% url 'notes:home' %}"
+           class="navbar__link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
+           role="menuitem">
+          Dashboard
+        </a>
+        <a href=""
+           class="navbar__link"
+           role="menuitem">
+          + New Note
+        </a>
+        <a href=""
+           class="btn btn-ghost btn-sm"
+           role="menuitem">
+          Sign out
+        </a>
+      {% else %}
+        <a href=""
+           class="navbar__link {% if request.resolver_match.url_name == 'login' %}active{% endif %}"
+           role="menuitem">
+          Sign in
+        </a>
+        <a href=""
+           class="btn btn-primary btn-sm"
+           role="menuitem">
+          Get started
+        </a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endblock %}
+
+  <!-- ======= MESSAGES ======= -->
+  {% if messages %}
+    <div class="messages" role="alert" aria-live="polite" style="padding: 0 2rem;">
+      {% for message in messages %}
+        <div class="alert alert--{{ message.tags }}">
+          <span>
+            {% if message.tags == 'success' %}✅{% elif message.tags == 'error' %}❌{% elif message.tags == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+          </span>
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- ======= PAGE CONTENT ======= -->
+  {% block content %}{% endblock %}
+
+  <!-- ======= FLOATING ACTION BUTTON ======= -->
+  {% block fab %}
+  {% if True %}
+    <a href="" class="fab" title="Create new note" aria-label="Create new note">+</a>
+  {% endif %}
+  {% endblock %}
+
+  <!-- ======= DELETE CONFIRM MODAL ======= -->
+  <div class="modal-overlay" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal">
+      <h2 class="modal__title" id="delete-modal-title">🗑️ Delete this note?</h2>
+      <p class="modal__body">
+        This action <strong>cannot be undone</strong>. The note and all its content
+        will be permanently removed.
+      </p>
+      <form method="post" id="confirm-delete-form">
+        {% csrf_token %}
+        <div class="modal__actions">
+          <button type="button" class="btn btn-ghost" id="cancel-delete">Cancel</button>
+          <button type="submit" class="btn btn-danger">Delete note</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======= SCRIPTS ======= -->
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
